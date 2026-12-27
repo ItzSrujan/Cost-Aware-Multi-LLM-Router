@@ -158,5 +158,7 @@ class GenerateResponse(BaseModel):
     cost: CostBreakdown
     cache_hit: bool
     mock_used: bool
+    fallback_model_used: bool = False
+    attempts_count: int = Field(default=1, ge=1)
     latency_ms: float = Field(ge=0.0)
     routing_reason: str

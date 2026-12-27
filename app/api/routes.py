@@ -21,7 +21,12 @@ from app.db.database import check_database_health
 from app.decision.classifier_service import ClassifierService, get_classifier_service
 from app.llm.base import LLMRequest, TokenUsage
 from app.llm.provider import MultiProviderGateway, get_llm_gateway
-from app.router.model_registry import ModelRegistry, get_model_registry
+from app.monitoring.prometheus import (
+    record_generation_metrics,
+    render_metrics,
+    update_circuit_gauge,
+)
+from app.router.model_registry import ModelRegistry, ModelSpec, get_model_registry
 from app.router.routing_engine import RoutingEngine, get_routing_engine
 from app.services.cache_service import (
     CacheService,
@@ -30,6 +35,8 @@ from app.services.cache_service import (
     get_cache_service,
 )
 from app.services.cost_tracker import CostBreakdown, calculate_cost
+from app.services.fallback_service import FallbackService, get_fallback_service
+from app.services.metrics_service import TracingService, get_tracing_service
 
 router = APIRouter()
 
@@ -144,6 +151,29 @@ async def route_query(
     )
 
 
+@router.get(
+    "/metrics",
+    summary="Prometheus metrics scrape endpoint",
+    tags=["observability"],
+)
+async def prometheus_metrics() -> Response:
+    """Expose Prometheus counters, gauges, and histograms."""
+    payload, content_type = render_metrics()
+    return Response(content=payload, media_type=content_type)
+
+
+@router.get(
+    "/circuit-breakers",
+    summary="Inspect per-model circuit breaker states",
+    tags=["observability"],
+)
+async def circuit_breakers(
+    fallback_service: Annotated[FallbackService, Depends(get_fallback_service)],
+) -> dict[str, dict[str, object]]:
+    """Return current circuit breaker states for all tracked models."""
+    return fallback_service.circuit_breaker.snapshot()
+
+
 @router.post(
     "/generate",
     response_model=GenerateResponse,
@@ -156,8 +186,10 @@ async def generate_response(
     registry: Annotated[ModelRegistry, Depends(get_model_registry)],
     gateway: Annotated[MultiProviderGateway, Depends(get_llm_gateway)],
     cache: Annotated[CacheService, Depends(get_cache_service)],
+    fallback_service: Annotated[FallbackService, Depends(get_fallback_service)],
+    tracing: Annotated[TracingService, Depends(get_tracing_service)],
 ) -> GenerateResponse:
-    """End-to-end multi-LLM gateway: classify -> route -> cache -> generate -> cost."""
+    """End-to-end gateway: classify -> route -> cache -> retry/fallback -> cost -> metrics."""
     start = time.perf_counter()
 
     decision = await engine.route(
@@ -207,6 +239,17 @@ async def generate_response(
                 estimated_savings_usd=baseline_ref.baseline_cost_usd or baseline_ref.total_cost_usd,
             )
             elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
+            record_generation_metrics(
+                model_id=selected.model_id,
+                tier=decision.target_tier.value,
+                complexity=c.complexity.value,
+                cache_hit=True,
+                latency_ms=elapsed_ms,
+                prompt_tokens=usage.prompt_tokens,
+                completion_tokens=usage.completion_tokens,
+                cost_usd=0.0,
+                savings_usd=cost.estimated_savings_usd,
+            )
             return GenerateResponse(
                 query=payload.query,
                 response_text=str(cached["response_text"]),
@@ -217,23 +260,38 @@ async def generate_response(
                 cost=cost,
                 cache_hit=True,
                 mock_used=bool(cached.get("mock_used", False)),
+                fallback_model_used=False,
+                attempts_count=1,
                 latency_ms=elapsed_ms,
                 routing_reason=decision.reason,
             )
 
-    llm_response = await gateway.generate(
-        selected.provider,
-        LLMRequest(
-            model_id=selected.model_id,
-            prompt=payload.query,
-            system_prompt=payload.system_prompt,
-            temperature=payload.temperature,
-            max_tokens=payload.max_tokens,
-        ),
-    )
+    candidate_chain = [selected, *decision.fallback_models]
+
+    async def _invoke_model(model: ModelSpec):
+        return await gateway.generate(
+            model.provider,
+            LLMRequest(
+                model_id=model.model_id,
+                prompt=payload.query,
+                system_prompt=payload.system_prompt,
+                temperature=payload.temperature,
+                max_tokens=payload.max_tokens,
+            ),
+        )
+
+    exec_result = await fallback_service.execute(candidate_chain, _invoke_model)
+    used_model = exec_result.used_model
+    llm_response = exec_result.response
+
+    for model in candidate_chain:
+        update_circuit_gauge(
+            model.model_id,
+            fallback_service.circuit_breaker.get_state(model.model_id),
+        )
 
     baseline = registry.get("z-ai/glm-5.3:free")
-    cost = calculate_cost(selected, llm_response.usage, baseline_model=baseline)
+    cost = calculate_cost(used_model, llm_response.usage, baseline_model=baseline)
 
     await cache.set_json(
         cache_key,
@@ -246,16 +304,48 @@ async def generate_response(
     )
 
     elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
+    record_generation_metrics(
+        model_id=used_model.model_id,
+        tier=used_model.tier.value,
+        complexity=c.complexity.value,
+        cache_hit=False,
+        latency_ms=elapsed_ms,
+        prompt_tokens=llm_response.usage.prompt_tokens,
+        completion_tokens=llm_response.usage.completion_tokens,
+        cost_usd=cost.total_cost_usd,
+        savings_usd=cost.estimated_savings_usd,
+        primary_model=selected.model_id,
+        fallback_used=exec_result.fallback_used,
+    )
+    await tracing.record_trace(
+        name="llm_router.generate",
+        query=payload.query,
+        output=llm_response.text,
+        metadata={
+            "complexity": c.complexity.value,
+            "task_type": c.task_type.value,
+            "strategy": decision.strategy.value,
+            "primary_model": selected.model_id,
+            "used_model": used_model.model_id,
+            "fallback_model_used": exec_result.fallback_used,
+            "attempts_count": len(exec_result.attempts),
+            "total_cost_usd": cost.total_cost_usd,
+            "latency_ms": elapsed_ms,
+        },
+    )
+
     return GenerateResponse(
         query=payload.query,
         response_text=llm_response.text,
-        selected_model=selected,
+        selected_model=used_model,
         target_tier=decision.target_tier,
         strategy=decision.strategy,
         classification=classification_payload,
         cost=cost,
         cache_hit=False,
         mock_used=llm_response.mock_used,
+        fallback_model_used=exec_result.fallback_used,
+        attempts_count=max(1, len(exec_result.attempts)),
         latency_ms=elapsed_ms,
         routing_reason=decision.reason,
     )

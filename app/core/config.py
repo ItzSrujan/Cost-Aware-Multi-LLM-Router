@@ -56,6 +56,12 @@ class Settings(BaseSettings):
     cache_enabled: bool = True
     cache_ttl_seconds: int = 3600
 
+    # Reliability & circuit breaker (Day 5)
+    retry_max_attempts: int = 2
+    retry_backoff_seconds: float = 0.25
+    circuit_failure_threshold: int = 3
+    circuit_recovery_seconds: float = 30.0
+
     # External provider keys (populated in later days)
     openai_api_key: str = ""
     anthropic_api_key: str = ""

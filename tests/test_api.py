@@ -208,3 +208,18 @@ async def test_generate_endpoint_miss_then_cache_hit() -> None:
     assert second_body["cache_hit"] is True
     assert second_body["cost"]["total_cost_usd"] == 0.0
     assert second_body["response_text"] == first_body["response_text"]
+
+
+@pytest.mark.asyncio
+async def test_metrics_and_circuit_breakers_endpoints() -> None:
+    """GET /metrics returns Prometheus text; GET /circuit-breakers returns JSON."""
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        metrics_resp = await client.get("/metrics")
+        cb_resp = await client.get("/circuit-breakers")
+
+    assert metrics_resp.status_code == 200
+    assert "llm_router_requests_total" in metrics_resp.text
+    assert cb_resp.status_code == 200
+    assert isinstance(cb_resp.json(), dict)

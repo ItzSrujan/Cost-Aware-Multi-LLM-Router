@@ -1,0 +1,100 @@
+{"id": 1, "query": "What is the capital of France?", "expected_complexity": "easy", "expected_task_type": "qa"}
+{"id": 2, "query": "Who wrote Romeo and Juliet?", "expected_complexity": "easy", "expected_task_type": "qa"}
+{"id": 3, "query": "What does HTTP stand for?", "expected_complexity": "easy", "expected_task_type": "qa"}
+{"id": 4, "query": "What is 15 + 27?", "expected_complexity": "easy", "expected_task_type": "math"}
+{"id": 5, "query": "What is 12 * 8?", "expected_complexity": "easy", "expected_task_type": "math"}
+{"id": 6, "query": "Translate 'good morning' to Spanish.", "expected_complexity": "easy", "expected_task_type": "translation"}
+{"id": 7, "query": "Translate 'thank you very much' to French.", "expected_complexity": "easy", "expected_task_type": "translation"}
+{"id": 8, "query": "Translate 'see you tomorrow' to German.", "expected_complexity": "easy", "expected_task_type": "translation"}
+{"id": 9, "query": "Classify the sentiment of: 'I love this app!'", "expected_complexity": "easy", "expected_task_type": "classification"}
+{"id": 10, "query": "Classify this email as spam or not: 'Win a free iPhone now!'", "expected_complexity": "easy", "expected_task_type": "classification"}
+{"id": 11, "query": "Write a haiku about rain.", "expected_complexity": "easy", "expected_task_type": "creative"}
+{"id": 12, "query": "Give me a catchy slogan for a coffee shop.", "expected_complexity": "easy", "expected_task_type": "creative"}
+{"id": 13, "query": "What year did World War II end?", "expected_complexity": "easy", "expected_task_type": "qa"}
+{"id": 14, "query": "How many continents are there on Earth?", "expected_complexity": "easy", "expected_task_type": "qa"}
+{"id": 15, "query": "What is the boiling point of water in Celsius?", "expected_complexity": "easy", "expected_task_type": "qa"}
+{"id": 16, "query": "What is the chemical symbol for gold?", "expected_complexity": "easy", "expected_task_type": "qa"}
+{"id": 17, "query": "Who painted the Mona Lisa?", "expected_complexity": "easy", "expected_task_type": "qa"}
+{"id": 18, "query": "What is the largest planet in our solar system?", "expected_complexity": "easy", "expected_task_type": "qa"}
+{"id": 19, "query": "What is 100 - 37?", "expected_complexity": "easy", "expected_task_type": "math"}
+{"id": 20, "query": "What is 144 / 12?", "expected_complexity": "easy", "expected_task_type": "math"}
+{"id": 21, "query": "Translate 'hello friend' to Hindi.", "expected_complexity": "easy", "expected_task_type": "translation"}
+{"id": 22, "query": "Translate 'where is the station' to Japanese.", "expected_complexity": "easy", "expected_task_type": "translation"}
+{"id": 23, "query": "Classify this review: 'The battery died in two hours.'", "expected_complexity": "easy", "expected_task_type": "classification"}
+{"id": 24, "query": "Categorize this news headline: 'Stocks rally after rate cut.'", "expected_complexity": "easy", "expected_task_type": "classification"}
+{"id": 25, "query": "Write a haiku about winter snow.", "expected_complexity": "easy", "expected_task_type": "creative"}
+{"id": 26, "query": "Brainstorm three names for a pet dog.", "expected_complexity": "easy", "expected_task_type": "creative"}
+{"id": 27, "query": "What does RAM stand for in computing?", "expected_complexity": "easy", "expected_task_type": "qa"}
+{"id": 28, "query": "What is the speed of light approximately?", "expected_complexity": "easy", "expected_task_type": "qa"}
+{"id": 29, "query": "Which ocean is the deepest on Earth?", "expected_complexity": "easy", "expected_task_type": "qa"}
+{"id": 30, "query": "What is the currency of Japan?", "expected_complexity": "easy", "expected_task_type": "qa"}
+{"id": 31, "query": "What is the square root of 64?", "expected_complexity": "easy", "expected_task_type": "math"}
+{"id": 32, "query": "Name the three primary colors.", "expected_complexity": "easy", "expected_task_type": "qa"}
+{"id": 33, "query": "What does CPU stand for?", "expected_complexity": "easy", "expected_task_type": "qa"}
+{"id": 34, "query": "Who was the first person to walk on the Moon?", "expected_complexity": "easy", "expected_task_type": "qa"}
+{"id": 35, "query": "Explain how Redis caching reduces backend database load with a short example.", "expected_complexity": "medium", "expected_task_type": "qa"}
+{"id": 36, "query": "Summarize the key takeaways of event-driven microservices architecture in five bullet points.", "expected_complexity": "medium", "expected_task_type": "summarization"}
+{"id": 37, "query": "Write a Python function to reverse a singly linked list iteratively.", "expected_complexity": "medium", "expected_task_type": "coding"}
+{"id": 38, "query": "Compare relational SQL databases and NoSQL document stores with pros and cons.", "expected_complexity": "medium", "expected_task_type": "reasoning"}
+{"id": 39, "query": "Debug why an async Python coroutine raises a warning that it was never awaited.", "expected_complexity": "medium", "expected_task_type": "coding"}
+{"id": 40, "query": "Calculate the probability of rolling two sixes on two fair six-sided dice.", "expected_complexity": "medium", "expected_task_type": "math"}
+{"id": 41, "query": "Write a short story about a small robot learning how to paint landscapes.", "expected_complexity": "medium", "expected_task_type": "creative"}
+{"id": 42, "query": "Explain the difference between synchronous and asynchronous I/O in web servers.", "expected_complexity": "medium", "expected_task_type": "qa"}
+{"id": 43, "query": "Summarize the main differences between REST APIs and GraphQL for mobile clients.", "expected_complexity": "medium", "expected_task_type": "summarization"}
+{"id": 44, "query": "Write a Python function that validates email addresses using a clean regex pattern.", "expected_complexity": "medium", "expected_task_type": "coding"}
+{"id": 45, "query": "Describe how Docker multi-stage builds reduce final container image sizes.", "expected_complexity": "medium", "expected_task_type": "qa"}
+{"id": 46, "query": "Compare JWT authentication and server-side session cookies for a single-page web app.", "expected_complexity": "medium", "expected_task_type": "reasoning"}
+{"id": 47, "query": "Refactor a nested Python loop into a dictionary lookup to improve readability.", "expected_complexity": "medium", "expected_task_type": "coding"}
+{"id": 48, "query": "Solve the quadratic equation 2x^2 - 5x - 3 = 0 and show your steps.", "expected_complexity": "medium", "expected_task_type": "math"}
+{"id": 49, "query": "Summarize the key principles of clean architecture in backend engineering.", "expected_complexity": "medium", "expected_task_type": "summarization"}
+{"id": 50, "query": "Explain how HTTP keep-alive connections improve throughput and reduce latency.", "expected_complexity": "medium", "expected_task_type": "qa"}
+{"id": 51, "query": "Write a JavaScript function to debounce repeated search input events cleanly.", "expected_complexity": "medium", "expected_task_type": "coding"}
+{"id": 52, "query": "Analyze the pros and cons of using message queues for sending user notification emails.", "expected_complexity": "medium", "expected_task_type": "reasoning"}
+{"id": 53, "query": "Calculate the derivative of f(x) = 3x^4 - 2x^2 + 7x - 5.", "expected_complexity": "medium", "expected_task_type": "math"}
+{"id": 54, "query": "Write a brief overview of how garbage collection works in Python.", "expected_complexity": "medium", "expected_task_type": "summarization"}
+{"id": 55, "query": "Explain the difference between a process and a thread in modern operating systems.", "expected_complexity": "medium", "expected_task_type": "qa"}
+{"id": 56, "query": "Write a SQL query to find the top five customers by total order value last month.", "expected_complexity": "medium", "expected_task_type": "coding"}
+{"id": 57, "query": "Compare vertical scaling and horizontal scaling for a growing SaaS application.", "expected_complexity": "medium", "expected_task_type": "reasoning"}
+{"id": 58, "query": "Debug a TypeScript function that fails strict null checks when reading nested fields.", "expected_complexity": "medium", "expected_task_type": "coding"}
+{"id": 59, "query": "Write a poem describing the feeling of launching your first software product.", "expected_complexity": "medium", "expected_task_type": "creative"}
+{"id": 60, "query": "Explain how indexing speeds up SELECT queries in PostgreSQL and slows down writes.", "expected_complexity": "medium", "expected_task_type": "qa"}
+{"id": 61, "query": "Summarize the role of Prometheus and Grafana in microservice observability.", "expected_complexity": "medium", "expected_task_type": "summarization"}
+{"id": 62, "query": "Solve the linear system 2x + 3y = 12 and x - y = 1 using substitution.", "expected_complexity": "medium", "expected_task_type": "math"}
+{"id": 63, "query": "Compare blue-green deployments and canary releases for reducing production risk.", "expected_complexity": "medium", "expected_task_type": "reasoning"}
+{"id": 64, "query": "Write a Python function to flatten a nested list of arbitrary depth recursively.", "expected_complexity": "medium", "expected_task_type": "coding"}
+{"id": 65, "query": "Explain what a circuit breaker pattern does when a downstream API starts timing out.", "expected_complexity": "medium", "expected_task_type": "qa"}
+{"id": 66, "query": "Summarize the key differences between TCP and UDP with common real-world use cases.", "expected_complexity": "medium", "expected_task_type": "summarization"}
+{"id": 67, "query": "Write a short story about two engineers debugging a mysterious midnight outage.", "expected_complexity": "medium", "expected_task_type": "creative"}
+{"id": 68, "query": "Design a distributed rate limiter using Redis and discuss consistency trade-offs under high concurrency and network partitions.", "expected_complexity": "hard", "expected_task_type": "reasoning"}
+{"id": 69, "query": "Prove the theorem that the eigenvalues of a real symmetric matrix are always real, showing every step formally.", "expected_complexity": "hard", "expected_task_type": "math"}
+{"id": 70, "query": "Refactor a multi-threaded Python pipeline to prevent deadlock, optimize memory usage, and analyze time complexity and space complexity.", "expected_complexity": "hard", "expected_task_type": "coding"}
+{"id": 71, "query": "Architect a multi-region event-driven fintech platform comparing microservices vs modular monolith trade-offs for fault tolerance and latency.", "expected_complexity": "hard", "expected_task_type": "reasoning"}
+{"id": 72, "query": "Analyze how to benchmark and optimize a multi-LLM routing gateway across cost, tail latency, and multi-step reasoning edge cases.", "expected_complexity": "hard", "expected_task_type": "reasoning"}
+{"id": 73, "query": "Implement a production-grade Python async circuit breaker algorithm with exponential backoff, half-open probing, and concurrency safety.", "expected_complexity": "hard", "expected_task_type": "coding"}
+{"id": 74, "query": "Prove that there are infinitely many prime numbers and discuss how the proof extends to primes of the form 4k+3.", "expected_complexity": "hard", "expected_task_type": "math"}
+{"id": 75, "query": "Design a globally distributed key-value store like Dynamo covering consistent hashing, quorum reads, vector clocks, and failover trade-offs.", "expected_complexity": "hard", "expected_task_type": "reasoning"}
+{"id": 76, "query": "Optimize a high-throughput PostgreSQL ingestion pipeline for 50,000 writes per second covering partitioning, WAL tuning, and connection pooling trade-offs.", "expected_complexity": "hard", "expected_task_type": "reasoning"}
+{"id": 77, "query": "Derive the backpropagation gradient equations for a multi-layer perceptron with softmax cross-entropy loss formally.", "expected_complexity": "hard", "expected_task_type": "math"}
+{"id": 78, "query": "Design a semantic caching layer using vector embeddings, evaluate false-positive trade-offs, and analyze lookup latency complexity.", "expected_complexity": "hard", "expected_task_type": "reasoning"}
+{"id": 79, "query": "Implement a thread-safe LRU cache with TTL expiration in Python and analyze its amortized time complexity and memory overhead.", "expected_complexity": "hard", "expected_task_type": "coding"}
+{"id": 80, "query": "Prove the Cauchy-Schwarz inequality in an inner product space and formally derive the condition for equality.", "expected_complexity": "hard", "expected_task_type": "math"}
+{"id": 81, "query": "Architect a zero-downtime database schema migration strategy for a terabyte-scale Postgres cluster handling continuous concurrent writes.", "expected_complexity": "hard", "expected_task_type": "reasoning"}
+{"id": 82, "query": "Analyze Raft consensus leader election and log replication invariants under asymmetric network partitions and node restarts.", "expected_complexity": "hard", "expected_task_type": "reasoning"}
+{"id": 83, "query": "Design a multi-tenant SaaS security model with row-level security, key rotation, audit logging, and strict compliance trade-offs.", "expected_complexity": "hard", "expected_task_type": "reasoning"}
+{"id": 84, "query": "Write a lock-free concurrent queue design explanation and compare memory ordering guarantees across x86 and ARM architectures.", "expected_complexity": "hard", "expected_task_type": "coding"}
+{"id": 85, "query": "Derive the closed-form solution for the steady-state distribution of an M/M/1 queue and analyze latency explosion near utilization 1.", "expected_complexity": "hard", "expected_task_type": "math"}
+{"id": 86, "query": "Evaluate trade-offs between exact matching, semantic embeddings, and prompt prefix caching for optimizing LLM inference cost and scalability.", "expected_complexity": "hard", "expected_task_type": "reasoning"}
+{"id": 87, "query": "Design an end-to-end observability stack with OpenTelemetry distributed tracing, Prometheus SLO alerts, and multi-service failure correlation.", "expected_complexity": "hard", "expected_task_type": "reasoning"}
+{"id": 88, "query": "Implement Dijkstra's shortest path algorithm using a binary heap and formally prove its correctness and time complexity.", "expected_complexity": "hard", "expected_task_type": "coding"}
+{"id": 89, "query": "Prove that the halting problem is undecidable using a rigorous diagonalization argument with formal notation.", "expected_complexity": "hard", "expected_task_type": "math"}
+{"id": 90, "query": "Design a distributed job scheduler supporting exactly-once semantics, dead-letter queues, dynamic scaling, and priority preemption trade-offs.", "expected_complexity": "hard", "expected_task_type": "reasoning"}
+{"id": 91, "query": "Optimize a transformer attention kernel memory layout for long-context inference and analyze FLOPs vs HBM bandwidth bottlenecks.", "expected_complexity": "hard", "expected_task_type": "reasoning"}
+{"id": 92, "query": "Build a fault-tolerant streaming ETL pipeline using Kafka covering out-of-order events, watermarking, backpressure, and state recovery.", "expected_complexity": "hard", "expected_task_type": "reasoning"}
+{"id": 93, "query": "Prove the central limit theorem outline using characteristic functions and explain the formal convergence conditions.", "expected_complexity": "hard", "expected_task_type": "math"}
+{"id": 94, "query": "Architect a hybrid cloud disaster recovery plan meeting RPO under 30 seconds and RTO under 2 minutes with automated failover tests.", "expected_complexity": "hard", "expected_task_type": "reasoning"}
+{"id": 95, "query": "Design a custom Python async task pool with bounded concurrency, cancellation safety, structured error aggregation, and benchmark metrics.", "expected_complexity": "hard", "expected_task_type": "coding"}
+{"id": 96, "query": "Analyze memory fragmentation, page cache behavior, and tail latency spikes during concurrent JVM or Python GC pauses under heavy load.", "expected_complexity": "hard", "expected_task_type": "reasoning"}
+{"id": 97, "query": "Derive the KKT optimality conditions for a constrained convex optimization problem and prove sufficiency under Slater's condition.", "expected_complexity": "hard", "expected_task_type": "math"}
+{"id": 98, "query": "Design a real-time collaborative document editor using CRDTs vs OT and analyze conflict resolution, storage growth, and scalability trade-offs.", "expected_complexity": "hard", "expected_task_type": "reasoning"}
+{"id": 99, "query": "Evaluate mitigation strategies for distributed deadlock in microservices transactions comparing Saga choreography, orchestration, and 2PC.", "expected_complexity": "hard", "expected_task_type": "reasoning"}
+{"id": 100, "query": "Design an automated evaluation harness for multi-LLM routers covering golden dataset drift, statistical significance, and regression gates.", "expected_complexity": "hard", "expected_task_type": "reasoning"}
