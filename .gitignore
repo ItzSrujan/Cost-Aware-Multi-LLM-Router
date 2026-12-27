@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+
+# Virtual environments (uv / venv)
+.venv/
+venv/
+env/
+
+# Environment variables & secrets (NEVER commit .env)
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Testing & linting caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# IDE & editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs & local data volumes
+*.log
+postgres_data/
+redis_data/
