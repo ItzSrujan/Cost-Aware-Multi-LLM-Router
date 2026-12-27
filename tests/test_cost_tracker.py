@@ -1,16 +1,32 @@
 """Day 4 tests for token usage cost tracking and baseline savings math."""
 
 from app.llm.base import TokenUsage
-from app.router.model_registry import ModelRegistry
+from app.router.model_registry import ModelSpec, ModelTier
 from app.services.cost_tracker import calculate_cost
 
 
 def test_calculate_cost_and_savings_vs_premium_baseline() -> None:
     """Verify exact USD token math and positive savings when routing to a cheaper model."""
-    registry = ModelRegistry()
-    balanced = registry.get("qwen/qwen4-35b-a3b:batch")
-    premium = registry.get("tencent/hy4.1-flash")
-    assert balanced is not None and premium is not None
+    balanced = ModelSpec(
+        model_id="balanced-test",
+        provider="openrouter",
+        tier=ModelTier.BALANCED,
+        input_cost_per_1k=0.0004,
+        output_cost_per_1k=0.0012,
+        avg_latency_ms=850.0,
+        max_context_tokens=128_000,
+        quality_score=0.87,
+    )
+    premium = ModelSpec(
+        model_id="premium-test",
+        provider="openrouter",
+        tier=ModelTier.PREMIUM,
+        input_cost_per_1k=0.001,
+        output_cost_per_1k=0.004,
+        avg_latency_ms=1_100.0,
+        max_context_tokens=128_000,
+        quality_score=0.94,
+    )
 
     usage = TokenUsage(prompt_tokens=1000, completion_tokens=500)
     breakdown = calculate_cost(balanced, usage, baseline_model=premium)

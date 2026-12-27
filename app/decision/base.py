@@ -6,7 +6,7 @@ from app.decision.decision_schemas import ClassificationResult
 
 
 class BaseDecisionClassifier(ABC):
-    """Contract that every decision classifier (Laya, Jev, tiny LLM) implements."""
+    """Contract that every decision classifier (pplx, tiny LLM, etc.) implements."""
 
     name: str
 

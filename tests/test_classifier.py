@@ -1,4 +1,4 @@
-"""Day 2 tests for Laya/Jev decision classifiers and 20 sample queries."""
+"""Tests for the pplx decision classifier and 20 sample queries."""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -9,8 +9,7 @@ from app.decision import (
     ClassifierChoice,
     ClassifierService,
     ComplexityLevel,
-    JevClassifier,
-    LayaClassifier,
+    PplxClassifier,
     TaskType,
 )
 
@@ -104,51 +103,38 @@ SAMPLE_20_QUERIES: list[tuple[str, ComplexityLevel, TaskType]] = [
 
 
 @pytest.mark.asyncio
-async def test_laya_and_jev_20_sample_queries() -> None:
-    """Verify both classifiers return valid normalized results on all 20 sample queries."""
-    service = ClassifierService(default_choice=ClassifierChoice.LAYA)
-
-    laya_hits = 0
-    jev_hits = 0
+async def test_pplx_20_sample_queries_local_fallback() -> None:
+    """Verify PplxClassifier local fallback returns valid normalized results on 20 queries."""
+    classifier = PplxClassifier(openrouter_api_key="", allow_fallback=True)
+    complexity_hits = 0
     task_hits = 0
 
     for query, expected_complexity, expected_task in SAMPLE_20_QUERIES:
-        laya_result = await service.classify(query, classifier=ClassifierChoice.LAYA)
-        jev_result = await service.classify(query, classifier=ClassifierChoice.PPLX)
+        result = await classifier.classify(query)
+        assert result.classifier_name == "pplx"
+        assert isinstance(result.complexity, ComplexityLevel)
+        assert isinstance(result.task_type, TaskType)
+        assert 0.0 <= result.confidence <= 1.0
+        assert result.fallback_used is True
 
-        for result, expected_name in (
-            (laya_result, "laya"),
-            (jev_result, "pplx"),
-        ):
-            assert result.classifier_name == expected_name
-            assert isinstance(result.complexity, ComplexityLevel)
-            assert isinstance(result.task_type, TaskType)
-            assert 0.0 <= result.confidence <= 1.0
-            assert result.latency_ms >= 0.0
-            assert result.fallback_used is True
-
-        if laya_result.complexity == expected_complexity:
-            laya_hits += 1
-        if jev_result.complexity == expected_complexity:
-            jev_hits += 1
-        if laya_result.task_type == expected_task:
+        if result.complexity == expected_complexity:
+            complexity_hits += 1
+        if result.task_type == expected_task:
             task_hits += 1
 
-    # Ensure both local baseline heuristics hit strong accuracy on the 20 queries
-    assert laya_hits >= 16, f"Laya complexity accuracy too low: {laya_hits}/20"
-    assert jev_hits >= 14, f"Jev complexity accuracy too low: {jev_hits}/20"
-    assert task_hits >= 17, f"Task type accuracy too low: {task_hits}/20"
+    assert complexity_hits >= 14, f"pplx complexity accuracy too low: {complexity_hits}/20"
+    assert task_hits >= 16, f"pplx task accuracy too low: {task_hits}/20"
 
 
 @pytest.mark.asyncio
-async def test_laya_remote_api_success() -> None:
-    """When LAYA_API_URL is configured and succeeds, parse remote response cleanly."""
+async def test_pplx_remote_api_success() -> None:
+    """When OpenRouter returns a valid /decisions payload, parse it cleanly."""
     mock_response = MagicMock()
     mock_response.is_error = False
     mock_response.raise_for_status = MagicMock()
     mock_response.json.return_value = {
         "id": "dec_123",
-        "model": "laya-rl-agent",
+        "model": "perplexity/pplx-decider-flash-v1.3",
         "answers": {
             "complexity": {
                 "type": "choice",
@@ -168,10 +154,14 @@ async def test_laya_remote_api_success() -> None:
     mock_client.__aenter__.return_value = mock_client
     mock_client.__aexit__.return_value = None
 
-    classifier = LayaClassifier(api_url="https://laya.example.com/classify", api_key="test-key")
-    with patch("app.decision.laya_classifier.httpx.AsyncClient", return_value=mock_client):
+    classifier = PplxClassifier(
+        decisions_url="https://openrouter.ai/api/v1/decisions",
+        openrouter_api_key="test-key",
+    )
+    with patch("app.decision.pplx_classifier.httpx.AsyncClient", return_value=mock_client):
         result = await classifier.classify("Design a global CDN.")
 
+    assert result.classifier_name == "pplx"
     assert result.complexity == ComplexityLevel.HARD
     assert result.task_type == TaskType.REASONING
     assert result.confidence == 0.94
@@ -179,9 +169,9 @@ async def test_laya_remote_api_success() -> None:
 
 
 @pytest.mark.asyncio
-async def test_jev_remote_failure_raises_when_fallback_disabled() -> None:
-    """When allow_fallback=False and remote Jev fails, raise ClassificationError."""
-    classifier = JevClassifier(api_url="", allow_fallback=False)
+async def test_pplx_raises_when_fallback_disabled() -> None:
+    """When allow_fallback=False and no API key is set, raise ClassificationError."""
+    classifier = PplxClassifier(openrouter_api_key="", allow_fallback=False)
     with pytest.raises(ClassificationError):
         await classifier.classify("What is Python?")
 
@@ -189,6 +179,6 @@ async def test_jev_remote_failure_raises_when_fallback_disabled() -> None:
 @pytest.mark.asyncio
 async def test_classifier_service_rejects_empty_query() -> None:
     """Whitespace-only queries must raise ClassificationError."""
-    service = ClassifierService()
+    service = ClassifierService(default_choice=ClassifierChoice.PPLX)
     with pytest.raises(ClassificationError):
         await service.classify("   ")

@@ -1,4 +1,4 @@
-"""Laya System One decision classifier adapter (remote API + local fallback)."""
+"""Perplexity (pplx) decision classifier via OpenRouter `/api/v1/decisions`."""
 
 import re
 
@@ -106,44 +106,37 @@ _TASK_KEYWORDS: list[tuple[TaskType, tuple[str, ...]]] = [
     ),
 ]
 
-_HARD_MARKERS = (
+_COMPLEXITY_SIGNALS = (
     "prove",
-    "theorem",
-    "eigenvalue",
-    "system design",
-    "distributed",
+    "derive",
+    "design",
+    "architect",
+    "optimize",
     "trade-off",
     "tradeoff",
-    "optimize",
-    "multi-step",
-    "edge cases",
-    "production-grade",
-    "benchmark",
+    "distributed",
     "concurrency",
     "deadlock",
-    "microservices",
-    "architecture",
+    "benchmark",
+    "security",
+    "scalability",
+    "multi-step",
     "formal",
-    "time complexity",
-    "space complexity",
+    "complexity",
 )
 
-_MEDIUM_MARKERS = (
+_MODERATE_VERBS = (
     "explain",
-    "compare",
     "summarize",
-    "write a",
+    "compare",
     "implement",
+    "write",
     "refactor",
     "debug",
-    "function",
-    "example",
-    "difference between",
-    "how does",
+    "convert",
     "analyze",
-    "pros and cons",
-    "regex",
-    "sql query",
+    "describe",
+    "difference",
 )
 
 
@@ -157,38 +150,42 @@ def _detect_task_type(query_lower: str) -> TaskType:
     return TaskType.QA
 
 
-def _classify_locally(query: str, classifier_name: str, reason_prefix: str) -> ClassificationResult:
-    """Fast, deterministic keyword-and-length classifier for offline dev/fallback."""
-    query_lower = query.lower().strip()
+def _classify_pplx_locally(query: str, reason_prefix: str) -> ClassificationResult:
+    """Structural feature scorer used when OpenRouter is unavailable or unconfigured."""
+    stripped = query.strip()
+    query_lower = stripped.lower()
     words = query_lower.split()
     word_count = len(words)
+    sentence_count = max(len([s for s in re.split(r"[.?!\n]+", stripped) if s.strip()]), 1)
+    clause_count = stripped.count(",") + stripped.count(";") + stripped.count(":")
+    has_code_block = "```" in stripped or "def " in stripped or "select " in query_lower
 
     task_type = _detect_task_type(query_lower)
-    hard_hits = sum(1 for marker in _HARD_MARKERS if marker in query_lower)
-    medium_hits = sum(1 for marker in _MEDIUM_MARKERS if marker in query_lower)
+    complex_hits = sum(1 for kw in _COMPLEXITY_SIGNALS if kw in query_lower)
+    moderate_hits = sum(1 for verb in _MODERATE_VERBS if verb in query_lower)
 
-    score = 0.0
-    score += min(word_count / 35.0, 1.5)
-    score += hard_hits * 1.4
-    score += medium_hits * 0.6
-    if task_type in {TaskType.CODING, TaskType.REASONING, TaskType.MATH} and word_count >= 12:
-        score += 0.6
-    if query.count("?") >= 2 or "\n" in query:
-        score += 0.5
+    structural_score = (
+        word_count * 0.045
+        + (sentence_count - 1) * 0.45
+        + clause_count * 0.2
+        + complex_hits * 1.15
+        + moderate_hits * 0.55
+        + (0.9 if has_code_block else 0.0)
+    )
 
-    if score >= 2.1:
+    if structural_score >= 2.2:
         complexity = ComplexityLevel.HARD
-        confidence = min(0.72 + hard_hits * 0.06, 0.94)
-    elif score >= 0.85:
+        confidence = min(0.70 + complex_hits * 0.06, 0.93)
+    elif structural_score >= 0.95:
         complexity = ComplexityLevel.MEDIUM
-        confidence = min(0.68 + medium_hits * 0.05, 0.88)
+        confidence = min(0.66 + moderate_hits * 0.05, 0.87)
     else:
         complexity = ComplexityLevel.EASY
-        confidence = 0.86 if word_count <= 10 else 0.74
+        confidence = 0.84 if word_count <= 9 else 0.72
 
     reasoning = (
-        f"{reason_prefix}: words={word_count}, task={task_type.value}, "
-        f"hard_hits={hard_hits}, medium_hits={medium_hits}, score={score:.2f}"
+        f"{reason_prefix}: words={word_count}, sentences={sentence_count}, "
+        f"task={task_type.value}, structural_score={structural_score:.2f}"
     )
 
     return ClassificationResult(
@@ -196,26 +193,35 @@ def _classify_locally(query: str, classifier_name: str, reason_prefix: str) -> C
         task_type=task_type,
         confidence=round(confidence, 3),
         reasoning=reasoning,
-        classifier_name=classifier_name,
+        classifier_name="pplx",
         fallback_used=True,
     )
 
 
-class LayaClassifier(BaseDecisionClassifier):
-    """Classifier backed by the Laya decision API with optional local fallback."""
+class PplxClassifier(BaseDecisionClassifier):
+    """Classifier backed by OpenRouter `/api/v1/decisions` using the `pplx` decider model."""
 
-    name = "laya"
+    name = "pplx"
 
     def __init__(
         self,
-        api_url: str | None = None,
-        api_key: str | None = None,
+        decisions_url: str | None = None,
+        openrouter_api_key: str | None = None,
+        model: str | None = None,
         timeout_seconds: float | None = None,
         allow_fallback: bool | None = None,
     ) -> None:
         settings = get_settings()
-        self._api_url = (api_url if api_url is not None else settings.laya_api_url).strip()
-        self._api_key = (api_key if api_key is not None else settings.laya_api_key).strip()
+        self._decisions_url = (
+            decisions_url if decisions_url is not None else settings.pplx_api_url
+        ).strip()
+        self._api_key = (
+            openrouter_api_key
+            if openrouter_api_key is not None
+            else settings.openrouter_api_key
+        ).strip()
+        self._model = (model if model is not None else settings.pplx_model).strip()
+        self._app_name = settings.openrouter_app_name
         self._timeout = (
             timeout_seconds
             if timeout_seconds is not None
@@ -228,21 +234,17 @@ class LayaClassifier(BaseDecisionClassifier):
         )
 
     async def classify(self, query: str) -> ClassificationResult:
-        """Classify via remote Laya HTTP API if URL and API key are set, else local fallback."""
-        if not self._api_url or not self._api_key:
+        """Classify via OpenRouter `/api/v1/decisions`, falling back locally if enabled."""
+        if not self._decisions_url or not self._api_key:
             if not self._allow_fallback:
                 raise ClassificationError(
-                    "Laya API URL/key are not configured and fallback is disabled"
+                    "OpenRouter API key or pplx decisions URL is not configured "
+                    "and fallback is disabled"
                 )
-            return _classify_locally(query, self.name, "laya-local-heuristic")
-
-        headers: dict[str, str] = {
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {self._api_key}",
-        }
+            return _classify_pplx_locally(query, "pplx-local-structural")
 
         payload = {
-            "model": "convaiinnovations/laya-multilingual",
+            "model": self._model,
             "state": {"query": query},
             "questions": {
                 "complexity": {
@@ -282,13 +284,18 @@ class LayaClassifier(BaseDecisionClassifier):
                 },
             },
         }
+        headers = {
+            "Authorization": f"Bearer {self._api_key}",
+            "Content-Type": "application/json",
+            "X-Title": self._app_name,
+        }
 
         try:
             async with httpx.AsyncClient(timeout=self._timeout) as client:
-                response = await client.post(self._api_url, json=payload, headers=headers)
+                response = await client.post(self._decisions_url, json=payload, headers=headers)
                 if response.is_error:
                     logger.warning(
-                        "laya_api_error_response",
+                        "pplx_api_error_response",
                         status_code=response.status_code,
                         body=response.text[:500],
                     )
@@ -306,20 +313,20 @@ class LayaClassifier(BaseDecisionClassifier):
             t_conf = float(task_ans.get("confidence", c_conf))
             confidence = round(max(0.0, min(1.0, (c_conf + t_conf) / 2)), 3)
 
-            model_label = data.get("model", "laya")
+            model_label = data.get("model", self._model)
             return ClassificationResult(
                 complexity=ComplexityLevel(str(raw_complexity).lower()),
                 task_type=TaskType(str(raw_task).lower()),
                 confidence=confidence,
                 reasoning=(
-                    f"laya-api({model_label}): complexity={raw_complexity} ({c_conf:.2f}), "
+                    f"openrouter({model_label}): complexity={raw_complexity} ({c_conf:.2f}), "
                     f"task_type={raw_task} ({t_conf:.2f})"
                 ),
                 classifier_name=self.name,
                 fallback_used=False,
             )
         except Exception as exc:
-            logger.warning("laya_api_failed", error=str(exc))
+            logger.warning("pplx_api_failed", error=str(exc))
             if self._allow_fallback:
-                return _classify_locally(query, self.name, f"laya-fallback({type(exc).__name__})")
-            raise ClassificationError(f"Laya classification failed: {exc}") from exc
+                return _classify_pplx_locally(query, f"pplx-fallback({type(exc).__name__})")
+            raise ClassificationError(f"pplx classification failed: {exc}") from exc

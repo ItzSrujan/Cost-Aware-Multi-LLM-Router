@@ -39,13 +39,10 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     redis_connect_timeout_seconds: float = 2.0
 
-    # Decision classifiers (Day 2)
+    # Decision classifier (pplx via OpenRouter /api/v1/decisions)
     default_classifier: str = "pplx"
-    laya_api_url: str = "https://api.layaaimodel.com/v1/decide"
-    laya_api_key: str = ""
-    jev_api_url: str = "https://openrouter.ai/api/v1/decisions"
-    jev_api_key: str = ""
-    jev_openrouter_model: str = "perplexity/pplx-decider-flash-v1.3:free"
+    pplx_api_url: str = "https://openrouter.ai/api/v1/decisions"
+    pplx_model: str = "perplexity/pplx-decider-flash-v1.3:free"
     classifier_timeout_seconds: float = 15.0
     classifier_fallback_to_local: bool = True
 

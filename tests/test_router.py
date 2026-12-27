@@ -25,7 +25,7 @@ def _make_classification(
         task_type=task_type,
         confidence=confidence,
         reasoning="unit-test",
-        classifier_name="laya",
+        classifier_name="pplx",
         latency_ms=0.1,
         fallback_used=True,
     )

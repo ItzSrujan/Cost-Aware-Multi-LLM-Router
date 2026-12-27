@@ -77,7 +77,7 @@ async def classify_query(
     payload: ClassifyRequest,
     service: Annotated[ClassifierService, Depends(get_classifier_service)],
 ) -> ClassifyResponse:
-    """Run the selected classifier ('pplx' via OpenRouter or 'laya')."""
+    """Run the pplx decision classifier (`perplexity/pplx-decider-flash-v1.3:free`)."""
     result = await service.classify(query=payload.query, classifier=payload.classifier)
     return ClassifyResponse(
         query=payload.query,
@@ -194,7 +194,7 @@ async def generate_response(
                 prompt_tokens=int(cached.get("prompt_tokens", 0)),
                 completion_tokens=int(cached.get("completion_tokens", 0)),
             )
-            baseline = registry.get("tencent/hy4.1-flash")
+            baseline = registry.get("z-ai/glm-5.3:free")
             baseline_ref = calculate_cost(selected, usage, baseline_model=baseline)
             cost = CostBreakdown(
                 prompt_tokens=usage.prompt_tokens,
@@ -232,7 +232,7 @@ async def generate_response(
         ),
     )
 
-    baseline = registry.get("tencent/hy4.1-flash")
+    baseline = registry.get("z-ai/glm-5.3:free")
     cost = calculate_cost(selected, llm_response.usage, baseline_model=baseline)
 
     await cache.set_json(

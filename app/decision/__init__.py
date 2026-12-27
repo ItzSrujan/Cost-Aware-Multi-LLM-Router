@@ -1,4 +1,4 @@
-"""Typed System One decision classification package."""
+"""Typed decision classification package (pplx via OpenRouter)."""
 
 from app.decision.base import BaseDecisionClassifier
 from app.decision.classifier_service import ClassifierService, get_classifier_service
@@ -8,8 +8,7 @@ from app.decision.decision_schemas import (
     ComplexityLevel,
     TaskType,
 )
-from app.decision.jev_classifier import JevClassifier
-from app.decision.laya_classifier import LayaClassifier
+from app.decision.pplx_classifier import PplxClassifier
 
 __all__ = [
     "BaseDecisionClassifier",
@@ -17,8 +16,7 @@ __all__ = [
     "ClassifierChoice",
     "ClassifierService",
     "ComplexityLevel",
-    "JevClassifier",
-    "LayaClassifier",
+    "PplxClassifier",
     "TaskType",
     "get_classifier_service",
 ]

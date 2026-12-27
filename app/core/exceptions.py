@@ -26,7 +26,7 @@ class CacheUnavailableError(RouterAppError):
 
 
 class ClassificationError(RouterAppError):
-    """Raised when a query classifier (Jev/Laya) fails to produce a valid decision."""
+    """Raised when the pplx decision classifier fails to produce a valid decision."""
 
     def __init__(self, message: str = "Failed to classify query"):
         super().__init__(message=message, status_code=502, error_code="classification_error")

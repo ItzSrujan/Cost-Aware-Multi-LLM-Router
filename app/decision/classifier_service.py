@@ -1,4 +1,4 @@
-"""Service layer orchestrating decision classifiers and timing metrics."""
+"""Service layer orchestrating the pplx decision classifier and timing metrics."""
 
 import time
 
@@ -7,23 +7,20 @@ from app.core.exceptions import ClassificationError
 from app.core.logging import get_logger
 from app.decision.base import BaseDecisionClassifier
 from app.decision.decision_schemas import ClassificationResult, ClassifierChoice
-from app.decision.jev_classifier import JevClassifier
-from app.decision.laya_classifier import LayaClassifier
+from app.decision.pplx_classifier import PplxClassifier
 
 logger = get_logger(__name__)
 
 
 def build_classifier(choice: ClassifierChoice) -> BaseDecisionClassifier:
-    """Instantiate a decision classifier matching the requested choice."""
-    if choice is ClassifierChoice.LAYA:
-        return LayaClassifier()
+    """Instantiate the decision classifier matching the requested choice."""
     if choice is ClassifierChoice.PPLX:
-        return JevClassifier()
+        return PplxClassifier()
     raise ClassificationError(f"Unsupported classifier: {choice}")
 
 
 class ClassifierService:
-    """Selects, executes, times, and logs typed query classification."""
+    """Executes, times, and logs typed query classification using pplx."""
 
     def __init__(self, default_choice: ClassifierChoice | None = None) -> None:
         if default_choice is not None:
@@ -33,10 +30,9 @@ class ClassifierService:
             self._default_choice = (
                 ClassifierChoice(raw_default)
                 if raw_default in {c.value for c in ClassifierChoice}
-                else ClassifierChoice.LAYA
+                else ClassifierChoice.PPLX
             )
         self._classifiers: dict[ClassifierChoice, BaseDecisionClassifier] = {
-            ClassifierChoice.LAYA: build_classifier(ClassifierChoice.LAYA),
             ClassifierChoice.PPLX: build_classifier(ClassifierChoice.PPLX),
         }
 

@@ -28,14 +28,13 @@ class TaskType(StrEnum):
 
 
 class ClassifierChoice(StrEnum):
-    """Supported System One decision classifiers."""
+    """Supported decision classifier."""
 
-    LAYA = "laya"
     PPLX = "pplx"
 
 
 class ClassificationResult(BaseModel):
-    """Normalized output contract returned by any decision classifier."""
+    """Normalized output contract returned by the decision classifier."""
 
     complexity: ComplexityLevel = Field(
         description="Estimated complexity tier: easy, medium, or hard."

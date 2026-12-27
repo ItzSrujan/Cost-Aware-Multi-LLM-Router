@@ -44,8 +44,8 @@ class ClassifyRequest(BaseModel):
     classifier: ClassifierChoice | None = Field(
         default=None,
         description=(
-            "Optional classifier override ('pplx' -> perplexity/pplx-decider-flash-v1.3:free "
-            "via OpenRouter, or 'laya'). Defaults to config."
+            "Classifier selector ('pplx' -> perplexity/pplx-decider-flash-v1.3:free "
+            "via OpenRouter). Defaults to config."
         ),
     )
 
@@ -75,8 +75,8 @@ class RouteRequest(BaseModel):
     classifier: ClassifierChoice | None = Field(
         default=None,
         description=(
-            "Optional classifier override ('pplx' -> perplexity/pplx-decider-flash-v1.3:free "
-            "via OpenRouter, or 'laya')."
+            "Classifier selector ('pplx' -> perplexity/pplx-decider-flash-v1.3:free "
+            "via OpenRouter)."
         ),
     )
     strategy: RoutingStrategy | None = Field(
@@ -126,8 +126,8 @@ class GenerateRequest(BaseModel):
     classifier: ClassifierChoice | None = Field(
         default=None,
         description=(
-            "Optional classifier override ('pplx' -> perplexity/pplx-decider-flash-v1.3:free "
-            "via OpenRouter, or 'laya')."
+            "Classifier selector ('pplx' -> perplexity/pplx-decider-flash-v1.3:free "
+            "via OpenRouter)."
         ),
     )
     strategy: RoutingStrategy | None = Field(
