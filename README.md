@@ -14,9 +14,9 @@ flowchart LR
     Engine --> Cache{"Redis Cache<br/>(SHA-256)"}
     Cache -- HIT --> Client
     Cache -- MISS --> Fallback["Fallback Service<br/>(Retries + Circuit Breaker)"]
-    Fallback --> Cheap["cheap tier<br/>prime-intellect/intellect-4:free"]
+    Fallback --> Cheap["cheap tier<br/>nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"]
     Fallback --> Balanced["balanced tier<br/>nvidia/nemotron-3.5-super-vl:free"]
-    Fallback --> Premium["premium tier<br/>z-ai/glm-5.3:free"]
+    Fallback --> Premium["premium tier<br/>nvidia/nemotron-3-ultra-550b-a55b:free"]
     Fallback --> Cost["Cost Tracker"]
     Cost --> PG["PostgreSQL"]
     API --> Prom["Prometheus /metrics"]

@@ -168,8 +168,8 @@ async def test_generate_endpoint_miss_then_cache_hit() -> None:
         return True
 
     fake_llm_response = LLMResponse(
-        text="[mock:openrouter/prime-intellect/intellect-4:free] 5 + 5 = 10",
-        model_id="prime-intellect/intellect-4:free",
+        text="[mock:openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free] 5 + 5 = 10",
+        model_id="nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
         provider="openrouter",
         usage=TokenUsage(prompt_tokens=12, completion_tokens=10),
         latency_ms=25.0,

@@ -99,7 +99,7 @@ def test_preferred_provider_and_strategy_selection() -> None:
         confidence_threshold=0.65,
     )
     assert decision.selected_model.provider == "openrouter"
-    assert decision.selected_model.model_id == "prime-intellect/intellect-4:free"
+    assert decision.selected_model.model_id == "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
 
 
 def test_impossible_constraints_raise_routing_error() -> None:

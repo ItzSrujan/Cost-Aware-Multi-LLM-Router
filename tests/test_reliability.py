@@ -112,3 +112,31 @@ async def test_tracing_service_is_noop_without_keys() -> None:
         metadata={},
     )
     assert emitted is False
+
+
+def test_tracing_service_builds_nested_otlp_child_spans() -> None:
+    """Child spans share the root traceId and link via parentSpanId."""
+    tracer = TracingService(public_key="pk", secret_key="sk")
+    payload = tracer.build_otlp_payload(
+        name="llm_router.generate",
+        query="What is Python?",
+        output="A programming language.",
+        metadata={"latency_ms": 500.0, "cache_hit": False},
+        child_spans=[
+            {"name": "pplx.classify", "duration_ms": 100.0, "observation_type": "span"},
+            {
+                "name": "llm.generate",
+                "duration_ms": 350.0,
+                "observation_type": "generation",
+                "model": "nvidia/nemotron-3.5-super-vl:free",
+                "usage_details": {"input": 10, "output": 20, "total": 30},
+            },
+        ],
+    )
+    spans = payload["resourceSpans"][0]["scopeSpans"][0]["spans"]
+    assert len(spans) == 3
+    root = spans[0]
+    assert "parentSpanId" not in root
+    for child in spans[1:]:
+        assert child["traceId"] == root["traceId"]
+        assert child["parentSpanId"] == root["spanId"]

@@ -306,7 +306,7 @@ async def generate_response(
                 prompt_tokens=int(cached.get("prompt_tokens", 0)),
                 completion_tokens=int(cached.get("completion_tokens", 0)),
             )
-            baseline = registry.get("z-ai/glm-5.3:free")
+            baseline = registry.get("nvidia/nemotron-3-ultra-550b-a55b:free")
             baseline_ref = calculate_cost(selected, usage, baseline_model=baseline)
             cost = CostBreakdown(
                 prompt_tokens=usage.prompt_tokens,
@@ -343,6 +343,56 @@ async def generate_response(
                 completion_tokens=usage.completion_tokens,
                 total_cost_usd=0.0,
                 latency_ms=elapsed_ms,
+            )
+            await tracing.record_trace(
+                name="llm_router.generate",
+                query=payload.query,
+                output=str(cached["response_text"]),
+                metadata={
+                    "complexity": c.complexity.value,
+                    "task_type": c.task_type.value,
+                    "strategy": decision.strategy.value,
+                    "primary_model": selected.model_id,
+                    "used_model": selected.model_id,
+                    "cache_hit": True,
+                    "prompt_tokens": usage.prompt_tokens,
+                    "completion_tokens": usage.completion_tokens,
+                    "total_tokens": usage.total_tokens,
+                    "total_cost_usd": 0.0,
+                    "estimated_savings_usd": cost.estimated_savings_usd,
+                    "latency_ms": elapsed_ms,
+                },
+                child_spans=[
+                    {
+                        "name": "pplx.classify",
+                        "observation_type": "span",
+                        "duration_ms": c.latency_ms,
+                        "input": payload.query,
+                        "output": f"{c.complexity.value}/{c.task_type.value} ({c.confidence:.2f})",
+                        "metadata": {
+                            "classifier": c.classifier_name,
+                            "fallback_used": c.fallback_used,
+                        },
+                    },
+                    {
+                        "name": "router.select",
+                        "observation_type": "span",
+                        "duration_ms": 0.1,
+                        "output": f"{selected.provider}/{selected.model_id}",
+                        "metadata": {
+                            "strategy": decision.strategy.value,
+                            "target_tier": decision.target_tier.value,
+                            "escalated": decision.escalated_due_to_low_confidence,
+                        },
+                    },
+                    {
+                        "name": "cache.redis_lookup",
+                        "observation_type": "span",
+                        "duration_ms": max(0.0, elapsed_ms - c.latency_ms - 0.1),
+                        "output": "HIT",
+                        "metadata": {"cache_key": cache_key, "cache_hit": True},
+                    },
+                ],
             )
             return GenerateResponse(
                 query=payload.query,
@@ -384,7 +434,7 @@ async def generate_response(
             fallback_service.circuit_breaker.get_state(model.model_id),
         )
 
-    baseline = registry.get("z-ai/glm-5.3:free")
+    baseline = registry.get("nvidia/nemotron-3-ultra-550b-a55b:free")
     cost = calculate_cost(used_model, llm_response.usage, baseline_model=baseline)
 
     await cache.set_json(
@@ -435,11 +485,71 @@ async def generate_response(
             "strategy": decision.strategy.value,
             "primary_model": selected.model_id,
             "used_model": used_model.model_id,
+            "cache_hit": False,
             "fallback_model_used": exec_result.fallback_used,
             "attempts_count": len(exec_result.attempts),
+            "prompt_tokens": llm_response.usage.prompt_tokens,
+            "completion_tokens": llm_response.usage.completion_tokens,
+            "total_tokens": llm_response.usage.total_tokens,
             "total_cost_usd": cost.total_cost_usd,
+            "estimated_savings_usd": cost.estimated_savings_usd,
             "latency_ms": elapsed_ms,
         },
+        child_spans=[
+            {
+                "name": "pplx.classify",
+                "observation_type": "span",
+                "duration_ms": c.latency_ms,
+                "input": payload.query,
+                "output": f"{c.complexity.value}/{c.task_type.value} ({c.confidence:.2f})",
+                "metadata": {
+                    "classifier": c.classifier_name,
+                    "fallback_used": c.fallback_used,
+                },
+            },
+            {
+                "name": "router.select",
+                "observation_type": "span",
+                "duration_ms": 0.1,
+                "output": f"{selected.provider}/{selected.model_id}",
+                "metadata": {
+                    "strategy": decision.strategy.value,
+                    "target_tier": decision.target_tier.value,
+                    "escalated": decision.escalated_due_to_low_confidence,
+                },
+            },
+            {
+                "name": "cache.redis_lookup",
+                "observation_type": "span",
+                "duration_ms": 1.0,
+                "output": "MISS" if not payload.bypass_cache else "BYPASSED",
+                "metadata": {"cache_key": cache_key, "cache_hit": False},
+            },
+            {
+                "name": "llm.generate",
+                "observation_type": "generation",
+                "model": used_model.model_id,
+                "duration_ms": llm_response.latency_ms,
+                "input": payload.query,
+                "output": llm_response.text,
+                "usage_details": {
+                    "input": llm_response.usage.prompt_tokens,
+                    "output": llm_response.usage.completion_tokens,
+                    "total": llm_response.usage.total_tokens,
+                },
+                "cost_details": {
+                    "input": cost.input_cost_usd,
+                    "output": cost.output_cost_usd,
+                    "total": cost.total_cost_usd,
+                },
+                "metadata": {
+                    "provider": used_model.provider,
+                    "fallback_model_used": exec_result.fallback_used,
+                    "attempts_count": len(exec_result.attempts),
+                    "mock_used": llm_response.mock_used,
+                },
+            },
+        ],
     )
 
     return GenerateResponse(

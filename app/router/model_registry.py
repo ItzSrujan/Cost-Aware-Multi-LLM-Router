@@ -48,7 +48,7 @@ def _default_models() -> list[ModelSpec]:
     return [
         # Cheap tier — zero-cost model for easy queries
         ModelSpec(
-            model_id="prime-intellect/intellect-4:free",
+            model_id="nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
             provider="openrouter",
             tier=ModelTier.CHEAP,
             input_cost_per_1k=0.0001,
@@ -72,7 +72,7 @@ def _default_models() -> list[ModelSpec]:
         ),
         # Premium tier — highest reasoning quality for hard/complex queries
         ModelSpec(
-            model_id="z-ai/glm-5.3:free",
+            model_id="nvidia/nemotron-3-ultra-550b-a55b:free",
             provider="openrouter",
             tier=ModelTier.PREMIUM,
             input_cost_per_1k=0.002,
