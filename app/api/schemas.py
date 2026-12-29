@@ -1,6 +1,8 @@
 """Pydantic schemas for API requests and responses."""
 
+from datetime import datetime
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 
@@ -162,3 +164,29 @@ class GenerateResponse(BaseModel):
     attempts_count: int = Field(default=1, ge=1)
     latency_ms: float = Field(ge=0.0)
     routing_reason: str
+
+
+class RequestLogItem(BaseModel):
+    """Serialized row from the PostgreSQL `request_logs` table."""
+
+    id: UUID
+    query_text: str
+    complexity: str | None = None
+    task_type: str | None = None
+    classifier_name: str | None = None
+    confidence: float | None = None
+    selected_model: str | None = None
+    provider: str | None = None
+    cache_hit: bool
+    prompt_tokens: int
+    completion_tokens: int
+    total_cost_usd: float
+    latency_ms: float
+    created_at: datetime
+
+
+class RequestLogsResponse(BaseModel):
+    """Response payload returned by GET /logs."""
+
+    count: int
+    logs: list[RequestLogItem]

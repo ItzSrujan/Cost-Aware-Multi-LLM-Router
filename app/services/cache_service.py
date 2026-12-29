@@ -49,6 +49,12 @@ async def close_redis() -> None:
         logger.info("redis_client_closed")
 
 
+def _normalize_text(text: str) -> str:
+    """Lowercase, collapse whitespace, and strip trailing punctuation for cache matching."""
+    collapsed = " ".join(text.lower().split())
+    return collapsed.rstrip("?!.,;:")
+
+
 def build_cache_key(
     prompt: str,
     model_id: str,
@@ -58,9 +64,9 @@ def build_cache_key(
 ) -> str:
     """Create a deterministic SHA-256 Redis key for an LLM request."""
     normalized = {
-        "prompt": prompt.strip(),
-        "model_id": model_id.strip(),
-        "system_prompt": (system_prompt or "").strip(),
+        "prompt": _normalize_text(prompt),
+        "model_id": model_id.strip().lower(),
+        "system_prompt": _normalize_text(system_prompt or ""),
         "temperature": round(temperature, 3),
     }
     digest = hashlib.sha256(

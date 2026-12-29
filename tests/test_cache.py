@@ -8,15 +8,17 @@ from app.services.cache_service import CacheService, build_cache_key
 
 
 def test_build_cache_key_is_deterministic_and_sensitive() -> None:
-    """Same inputs produce identical keys; differing model/prompt/temp change the key."""
+    """Normalized equivalent prompts match; differing model/prompt/temp change the key."""
     key_a = build_cache_key("Hello world", "gpt-4o-mini", temperature=0.7)
-    key_b = build_cache_key("  Hello world  ", "gpt-4o-mini", temperature=0.7)
+    key_b = build_cache_key("  hello   world?!  ", "gpt-4o-mini", temperature=0.7)
     key_other_model = build_cache_key("Hello world", "gpt-4o", temperature=0.7)
     key_other_temp = build_cache_key("Hello world", "gpt-4o-mini", temperature=0.2)
+    key_other_prompt = build_cache_key("Goodbye world", "gpt-4o-mini", temperature=0.7)
 
     assert key_a == key_b
     assert key_a != key_other_model
     assert key_a != key_other_temp
+    assert key_a != key_other_prompt
     assert key_a.startswith("llm_cache:")
 
 

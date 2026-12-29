@@ -3,7 +3,7 @@
 import time
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.api.schemas import (
     ClassifyRequest,
@@ -13,11 +13,16 @@ from app.api.schemas import (
     GenerateResponse,
     HealthResponse,
     ModelListResponse,
+    RequestLogItem,
+    RequestLogsResponse,
     RouteRequest,
     RouteResponse,
 )
 from app.core.config import get_settings
-from app.db.database import check_database_health
+from app.core.logging import get_logger
+from app.db.database import AsyncSessionLocal, check_database_health
+from app.db.models import RequestLog
+from app.db.repository import RequestLogRepository
 from app.decision.classifier_service import ClassifierService, get_classifier_service
 from app.llm.base import LLMRequest, TokenUsage
 from app.llm.provider import MultiProviderGateway, get_llm_gateway
@@ -39,6 +44,46 @@ from app.services.fallback_service import FallbackService, get_fallback_service
 from app.services.metrics_service import TracingService, get_tracing_service
 
 router = APIRouter()
+logger = get_logger(__name__)
+
+
+async def _persist_request_log(
+    *,
+    query_text: str,
+    complexity: str,
+    task_type: str,
+    classifier_name: str,
+    confidence: float,
+    selected_model: str,
+    provider: str,
+    cache_hit: bool,
+    prompt_tokens: int,
+    completion_tokens: int,
+    total_cost_usd: float,
+    latency_ms: float,
+) -> None:
+    """Best-effort write to PostgreSQL `request_logs`; never breaks /generate."""
+    try:
+        async with AsyncSessionLocal() as session:
+            repo = RequestLogRepository(session)
+            await repo.create(
+                RequestLog(
+                    query_text=query_text,
+                    complexity=complexity,
+                    task_type=task_type,
+                    classifier_name=classifier_name,
+                    confidence=confidence,
+                    selected_model=selected_model,
+                    provider=provider,
+                    cache_hit=cache_hit,
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                    total_cost_usd=total_cost_usd,
+                    latency_ms=latency_ms,
+                )
+            )
+    except Exception as exc:
+        logger.warning("request_log_persist_failed", error=str(exc))
 
 
 @router.get(
@@ -163,6 +208,41 @@ async def prometheus_metrics() -> Response:
 
 
 @router.get(
+    "/logs",
+    response_model=RequestLogsResponse,
+    summary="List recent routed query logs from PostgreSQL",
+    tags=["observability"],
+)
+async def list_request_logs(
+    limit: Annotated[int, Query(ge=1, le=200)] = 20,
+) -> RequestLogsResponse:
+    """Return the most recent rows stored in the `request_logs` table."""
+    async with AsyncSessionLocal() as session:
+        repo = RequestLogRepository(session)
+        rows = await repo.list_recent(limit=limit)
+    items = [
+        RequestLogItem(
+            id=row.id,
+            query_text=row.query_text,
+            complexity=row.complexity,
+            task_type=row.task_type,
+            classifier_name=row.classifier_name,
+            confidence=row.confidence,
+            selected_model=row.selected_model,
+            provider=row.provider,
+            cache_hit=row.cache_hit,
+            prompt_tokens=row.prompt_tokens,
+            completion_tokens=row.completion_tokens,
+            total_cost_usd=row.total_cost_usd,
+            latency_ms=row.latency_ms,
+            created_at=row.created_at,
+        )
+        for row in rows
+    ]
+    return RequestLogsResponse(count=len(items), logs=items)
+
+
+@router.get(
     "/circuit-breakers",
     summary="Inspect per-model circuit breaker states",
     tags=["observability"],
@@ -250,6 +330,20 @@ async def generate_response(
                 cost_usd=0.0,
                 savings_usd=cost.estimated_savings_usd,
             )
+            await _persist_request_log(
+                query_text=payload.query,
+                complexity=c.complexity.value,
+                task_type=c.task_type.value,
+                classifier_name=c.classifier_name,
+                confidence=c.confidence,
+                selected_model=selected.model_id,
+                provider=selected.provider,
+                cache_hit=True,
+                prompt_tokens=usage.prompt_tokens,
+                completion_tokens=usage.completion_tokens,
+                total_cost_usd=0.0,
+                latency_ms=elapsed_ms,
+            )
             return GenerateResponse(
                 query=payload.query,
                 response_text=str(cached["response_text"]),
@@ -316,6 +410,20 @@ async def generate_response(
         savings_usd=cost.estimated_savings_usd,
         primary_model=selected.model_id,
         fallback_used=exec_result.fallback_used,
+    )
+    await _persist_request_log(
+        query_text=payload.query,
+        complexity=c.complexity.value,
+        task_type=c.task_type.value,
+        classifier_name=c.classifier_name,
+        confidence=c.confidence,
+        selected_model=used_model.model_id,
+        provider=used_model.provider,
+        cache_hit=False,
+        prompt_tokens=llm_response.usage.prompt_tokens,
+        completion_tokens=llm_response.usage.completion_tokens,
+        total_cost_usd=cost.total_cost_usd,
+        latency_ms=elapsed_ms,
     )
     await tracing.record_trace(
         name="llm_router.generate",

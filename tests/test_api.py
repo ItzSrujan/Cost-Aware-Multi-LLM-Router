@@ -179,6 +179,7 @@ async def test_generate_endpoint_miss_then_cache_hit() -> None:
     with (
         patch("app.services.cache_service.CacheService.get_json", side_effect=fake_get_json),
         patch("app.services.cache_service.CacheService.set_json", side_effect=fake_set_json),
+        patch("app.api.routes._persist_request_log", new=AsyncMock(return_value=None)),
         patch(
             "app.llm.provider.MultiProviderGateway.generate",
             new=AsyncMock(return_value=fake_llm_response),
